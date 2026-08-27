@@ -86,7 +86,7 @@ Record your card repayments as standard double-entry transactions. The extension
 
 ### 4. View the Dashboard in Fava
 
-Open Fava and navigate to the **Credit Card Repayment** entry in the sidebar (or visit `http://localhost:5000/<your-ledger>/extension/FavaRepayment/`).
+Open Fava and navigate to the **Repayment** entry in the sidebar (or visit `http://localhost:5000/<your-ledger>/extension/FavaRepayment/`).
 
 ---
 

@@ -422,9 +422,8 @@ def generate_suggested_snippet(
     bal_str = f"{abs(current_balance):.2f} {currency}"
 
     return (
-        f"; Credit card statement assertion\n"
         f"{stmt_date_str} balance {account} -{bal_str}\n"
-        f"  due: {stmt_date_str}  ; Update with statement due date"
+        f"  due: {stmt_date_str}"
     )
 
 

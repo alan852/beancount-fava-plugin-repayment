@@ -29,7 +29,7 @@ def test_fava_repayment_extension():
         ext = FavaRepayment(ledger, config="{'due_date_warning_days': 7}")
         dashboard = ext.get_dashboard(today=date(2026, 8, 27))
 
-        assert ext.report_title == "Credit Card Repayment"
+        assert ext.report_title == "Repayment"
         assert len(dashboard.accounts) == 4
         assert ext.format_currency(Decimal("300.00"), "GBP") == "£300.00"
         assert ext.format_currency(Decimal("-150.50"), "USD") == "-$150.50"

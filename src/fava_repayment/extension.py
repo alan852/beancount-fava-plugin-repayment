@@ -15,7 +15,7 @@ from fava_repayment.models import DashboardSummary
 class FavaRepayment(FavaExtensionBase):
     """Credit Card Repayment Settlement Tracker for Fava."""
 
-    report_title = "Credit Card Repayment"
+    report_title = "Repayment"
 
     def get_dashboard(self, today: Optional[date] = None) -> DashboardSummary:
         """Calculate and return the dashboard summary for the current ledger state."""
