@@ -1,0 +1,512 @@
+{% set dashboard = extension.get_dashboard() %}
+
+<style>
+  .repayment-container {
+    padding: 1.5rem;
+    font-family: inherit;
+    color: var(--color-text, #2c3e50);
+  }
+
+  .repayment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+  }
+
+  .repayment-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .repayment-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .repayment-kpi-card {
+    background: var(--color-background-soft, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .repayment-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+  }
+
+  .repayment-kpi-label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.75;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .repayment-kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .repayment-kpi-subtext {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin-top: 0.4rem;
+  }
+
+  .kpi-due { color: #f59e0b; }
+  .kpi-overdue { color: #ef4444; }
+  .kpi-settled { color: #10b981; }
+  .kpi-unbilled { color: #6366f1; }
+
+  .repayment-section-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .repayment-card {
+    background: var(--color-background-soft, rgba(255, 255, 255, 0.03));
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .repayment-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.92rem;
+  }
+
+  .repayment-table th {
+    background: var(--color-header-background, rgba(0, 0, 0, 0.04));
+    padding: 0.9rem 1.2rem;
+    font-weight: 600;
+    opacity: 0.85;
+    border-bottom: 2px solid var(--color-border, #e2e8f0);
+  }
+
+  .repayment-table td {
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--color-border, #edf2f7);
+    vertical-align: middle;
+  }
+
+  .repayment-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .repayment-table tr:hover td {
+    background: var(--color-row-hover, rgba(0, 0, 0, 0.02));
+  }
+
+  .account-link {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--color-link, #2563eb);
+  }
+
+  .account-link:hover {
+    text-decoration: underline;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .badge-settled { background: #d1fae5; color: #065f46; }
+  .badge-overpaid { background: #e0e7ff; color: #3730a3; }
+  .badge-partial { background: #fef3c7; color: #92400e; }
+  .badge-pending { background: #f3f4f6; color: #4b5563; }
+  .badge-overdue { background: #fee2e2; color: #991b1b; }
+  .badge-unbilled { background: #ede9fe; color: #5b21b6; }
+
+  /* Dark mode badge adjustments */
+  @media (prefers-color-scheme: dark) {
+    .badge-settled { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .badge-overpaid { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+    .badge-partial { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge-pending { background: rgba(156, 163, 175, 0.2); color: #d1d5db; }
+    .badge-overdue { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .badge-unbilled { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+  }
+
+  .progress-container {
+    width: 100%;
+    min-width: 120px;
+    background: var(--color-border, #e2e8f0);
+    border-radius: 9999px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 0.35rem;
+  }
+
+  .progress-bar {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-bar-complete { background: #10b981; }
+  .progress-bar-partial { background: #f59e0b; }
+  .progress-bar-empty { background: transparent; }
+
+  .tx-toggle-btn {
+    background: none;
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .tx-toggle-btn:hover {
+    opacity: 1;
+    border-color: var(--color-link, #2563eb);
+  }
+
+  .tx-details-row {
+    background: var(--color-background-nested, rgba(0, 0, 0, 0.02));
+  }
+
+  .tx-subtable {
+    width: 100%;
+    font-size: 0.85rem;
+    margin: 0.5rem 0;
+  }
+
+  .tx-subtable th {
+    padding: 0.4rem 0.8rem;
+    font-weight: 600;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+  }
+
+  .tx-subtable td {
+    padding: 0.4rem 0.8rem;
+    border-bottom: 1px solid var(--color-border, #f1f5f9);
+  }
+
+  .snippet-box {
+    background: var(--color-code-background, #1e293b);
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+    position: relative;
+    white-space: pre-wrap;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: #fff;
+    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .copy-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .empty-state {
+    padding: 2.5rem;
+    text-align: center;
+    opacity: 0.7;
+    font-style: italic;
+  }
+</style>
+
+<div class="repayment-container">
+  <div class="repayment-header">
+    <div>
+      <h1 class="repayment-title">💳 Credit Card Repayment Dashboard</h1>
+      <p style="margin: 0.3rem 0 0 0; opacity: 0.75; font-size: 0.95rem;">
+        Track credit card statement settlements, payment deadlines, and outstanding balances.
+      </p>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="repayment-kpi-grid">
+    <div class="repayment-kpi-card">
+      <div class="repayment-kpi-label">Active Outstanding Due</div>
+      <div class="repayment-kpi-value kpi-due">
+        {% if dashboard.total_due_by_currency %}
+          {% for curr, amt in dashboard.total_due_by_currency.items() %}
+            {{ extension.format_currency(amt, curr) }}{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        {% else %}
+          $0.00
+        {% endif %}
+      </div>
+      <div class="repayment-kpi-subtext">Across {{ dashboard.active_statement_count }} active statement(s)</div>
+    </div>
+
+    <div class="repayment-kpi-card">
+      <div class="repayment-kpi-label">Due Within 7 Days</div>
+      <div class="repayment-kpi-value kpi-due">{{ dashboard.due_soon_count }}</div>
+      <div class="repayment-kpi-subtext">Statements approaching deadline</div>
+    </div>
+
+    <div class="repayment-kpi-card">
+      <div class="repayment-kpi-label">Overdue Statements</div>
+      <div class="repayment-kpi-value kpi-overdue">{{ dashboard.overdue_count }}</div>
+      <div class="repayment-kpi-subtext">Immediate settlement required</div>
+    </div>
+
+    <div class="repayment-kpi-card">
+      <div class="repayment-kpi-label">Unbilled Accounts</div>
+      <div class="repayment-kpi-value kpi-unbilled">{{ dashboard.unbilled_accounts|length }}</div>
+      <div class="repayment-kpi-subtext">Cards with no active statement recorded</div>
+    </div>
+  </div>
+
+  <!-- Section 1: Active Statements -->
+  <div class="repayment-section-title">
+    <span>📋 Active Credit Card Statements</span>
+  </div>
+
+  {% set active_accounts = dashboard.accounts|selectattr('has_statement')|list %}
+  {% if active_accounts %}
+    <div class="repayment-card">
+      <table class="repayment-table">
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Statement Date</th>
+            <th>Statement Balance</th>
+            <th>Repaid So Far</th>
+            <th>Remaining Due</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for acct in active_accounts %}
+            {% set rep = acct.latest_statement %}
+            {% if rep %}
+              <tr>
+                <td>
+                  <a class="account-link" href="{{ url_for('account', name=acct.account) }}">
+                    {{ acct.account }}
+                  </a>
+                  <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 2px;">
+                    Ledger Balance: <strong>{{ extension.format_currency(acct.current_ledger_balance, acct.currency) }}</strong>
+                  </div>
+                </td>
+                <td>{{ rep.statement.statement_date.strftime('%Y-%m-%d') }}</td>
+                <td><strong>{{ extension.format_currency(rep.statement.balance, rep.statement.currency) }}</strong></td>
+                <td>
+                  <div>
+                    {{ extension.format_currency(rep.total_paid, rep.statement.currency) }}
+                    <span style="font-size: 0.8rem; opacity: 0.75;">({{ rep.percent_paid|round(1) }}%)</span>
+                  </div>
+                  <div class="progress-container">
+                    <div class="progress-bar {% if rep.is_settled %}progress-bar-complete{% else %}progress-bar-partial{% endif %}" 
+                         style="width: {{ rep.percent_paid }}%;"></div>
+                  </div>
+                </td>
+                <td>
+                  <strong style="color: {% if rep.remaining_due > 0 %}#ef4444{% else %}#10b981{% endif %};">
+                    {{ extension.format_currency(rep.remaining_due, rep.statement.currency) }}
+                  </strong>
+                </td>
+                <td>
+                  <div>{{ rep.statement.due_date.strftime('%Y-%m-%d') }}</div>
+                  <div style="font-size: 0.8rem; opacity: 0.75;">
+                    {% if rep.days_remaining > 0 %}
+                      {{ rep.days_remaining }} day(s) left
+                    {% elif rep.days_remaining == 0 %}
+                      Due today!
+                    {% else %}
+                      {{ rep.days_remaining|abs }} day(s) overdue
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  {% if rep.status.value == 'settled' %}
+                    <span class="badge badge-settled">✓ Settled</span>
+                  {% elif rep.status.value == 'overpaid' %}
+                    <span class="badge badge-overpaid">★ Overpaid</span>
+                  {% elif rep.status.value == 'partial' %}
+                    <span class="badge badge-partial">⏳ Partial</span>
+                  {% elif rep.status.value == 'overdue' %}
+                    <span class="badge badge-overdue">⚠ Overdue</span>
+                  {% else %}
+                    <span class="badge badge-pending">⏱ Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if rep.repayments %}
+                    <button class="tx-toggle-btn" onclick="toggleDetails('tx-details-{{ loop.index }}')">
+                      {{ rep.repayments|length }} payment(s) ▾
+                    </button>
+                  {% else %}
+                    <span style="opacity: 0.5; font-size: 0.8rem;">No payments yet</span>
+                  {% endif %}
+                </td>
+              </tr>
+
+              <!-- Expandable Payments Breakdown -->
+              {% if rep.repayments %}
+                <tr id="tx-details-{{ loop.index }}" class="tx-details-row" style="display: none;">
+                  <td colspan="8">
+                    <div style="padding: 0.5rem 1rem;">
+                      <h4 style="margin: 0.25rem 0 0.5rem 0; font-size: 0.9rem; opacity: 0.85;">
+                        Matched Repayment Transactions for this Statement Period:
+                      </h4>
+                      <table class="tx-subtable">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Payee / Narration</th>
+                            <th>Amount</th>
+                            <th>Funding Account / Type</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for tx in rep.repayments %}
+                            <tr>
+                              <td>{{ tx.date.strftime('%Y-%m-%d') }}</td>
+                              <td>{{ tx.payee or '' }} {{ tx.narration }}</td>
+                              <td><strong>{{ extension.format_currency(tx.amount, tx.currency) }}</strong></td>
+                              <td>
+                                {% if tx.is_refund %}
+                                  <span class="badge badge-partial" style="font-size: 0.75rem;">Merchant Refund / Return</span>
+                                {% elif tx.source_account %}
+                                  <a class="account-link" href="{{ url_for('account', name=tx.source_account) }}">
+                                    {{ tx.source_account }}
+                                  </a>
+                                {% else %}
+                                  <span>Bank Transfer</span>
+                                {% endif %}
+                              </td>
+                            </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </td>
+                </tr>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="repayment-card empty-state">
+      No active credit card statement directives found. Add a <code>balance ... [due: ...]</code> or <code>custom "statement" ...</code> directive to begin tracking.
+    </div>
+  {% endif %}
+
+  <!-- Section 2: Cards Without Statement -->
+  {% if dashboard.unbilled_accounts %}
+    <div class="repayment-section-title">
+      <span>⚠️ Credit Card Accounts Without Statement</span>
+    </div>
+    <div class="repayment-card">
+      <table class="repayment-table">
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Current Ledger Balance</th>
+            <th>Status</th>
+            <th>Statement Assertion Helper</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for acct in dashboard.unbilled_accounts %}
+            <tr>
+              <td>
+                <a class="account-link" href="{{ url_for('account', name=acct.account) }}">
+                  {{ acct.account }}
+                </a>
+              </td>
+              <td>
+                <strong style="color: {% if acct.current_ledger_balance < 0 %}#ef4444{% else %}inherit{% endif %};">
+                  {{ extension.format_currency(acct.current_ledger_balance, acct.currency) }}
+                </strong>
+              </td>
+              <td>
+                {% if acct.current_ledger_balance < 0 %}
+                  <span class="badge badge-unbilled">Unbilled Debt</span>
+                {% elif acct.current_ledger_balance > 0 %}
+                  <span class="badge badge-overpaid">Credit Balance</span>
+                {% else %}
+                  <span class="badge badge-pending">Zero Balance</span>
+                {% endif %}
+              </td>
+              <td style="max-width: 450px;">
+                <div class="snippet-box">
+                  <button class="copy-btn" onclick="copySnippet(this)">Copy</button>
+                  <pre style="margin: 0; font-family: inherit;">{{ acct.suggested_snippet }}</pre>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+</div>
+
+<script>
+  function toggleDetails(rowId) {
+    const row = document.getElementById(rowId);
+    if (row) {
+      row.style.display = (row.style.display === 'none' || row.style.display === '') ? 'table-row' : 'none';
+    }
+  }
+
+  function copySnippet(button) {
+    const pre = button.parentElement.querySelector('pre');
+    if (pre) {
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const original = button.innerText;
+        button.innerText = 'Copied!';
+        button.style.background = '#10b981';
+        setTimeout(() => {
+          button.innerText = original;
+          button.style.background = '';
+        }, 2000);
+      });
+    }
+  }
+</script>

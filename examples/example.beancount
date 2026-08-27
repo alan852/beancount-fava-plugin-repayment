@@ -1,0 +1,111 @@
+;; ============================================================================
+;; Beancount Example Ledger with Fava Repayment Extension
+;; ============================================================================
+
+option "title" "Credit Card Repayment Demo Ledger"
+option "operating_currency" "GBP"
+option "operating_currency" "USD"
+
+;; Load the Fava Repayment Extension
+2020-01-01 custom "fava-extension" "fava_repayment" "{'due_date_warning_days': 7, 'include_refunds': True}"
+
+;; ----------------------------------------------------------------------------
+;; Account Declarations
+;; ----------------------------------------------------------------------------
+2020-01-01 open Assets:Bank:CurrentAccount         GBP
+2020-01-01 open Assets:Bank:USChecking             USD
+
+2020-01-01 open Liabilities:CreditCard:ABCBank     GBP
+2020-01-01 open Liabilities:CreditCard:Amex        USD
+2020-01-01 open Liabilities:CreditCard:Barclays    GBP
+2020-01-01 open Liabilities:CreditCard:Chase       USD
+2020-01-01 open Liabilities:CreditCard:HSBC        GBP
+2020-01-01 open Liabilities:CreditCard:ZeroCard    GBP
+
+2020-01-01 open Expenses:Groceries                 GBP
+2020-01-01 open Expenses:Dining                    GBP
+2020-01-01 open Expenses:Shopping                  GBP
+2020-01-01 open Expenses:Travel                    USD
+2020-01-01 open Expenses:Electronics               USD
+
+;; ----------------------------------------------------------------------------
+;; 1. ABC Bank - Fully Settled via Bank Transfer (Option A: balance directive)
+;; ----------------------------------------------------------------------------
+; Charges incurred in August
+2026-08-10 * "Sainsbury's" "Weekly grocery shopping"
+  Liabilities:CreditCard:ABCBank  -220.00 GBP
+  Expenses:Groceries               220.00 GBP
+
+2026-08-15 * "Dishoom" "Dinner with friends"
+  Liabilities:CreditCard:ABCBank   -80.00 GBP
+  Expenses:Dining                   80.00 GBP
+
+; Statement cut date 2026-08-27 (assert balance on next day)
+2026-08-28 balance Liabilities:CreditCard:ABCBank -300.00 GBP
+  due: 2026-09-18
+  min_payment: 25.00 GBP
+
+; Direct debit repayment settles statement in full
+2026-09-05 * "ABC Bank" "Direct Debit Credit Card Repayment"
+  Assets:Bank:CurrentAccount     -300.00 GBP
+  Liabilities:CreditCard:ABCBank   300.00 GBP
+
+; New charges after statement date (reflected in current ledger balance)
+2026-09-08 * "Coffee Shop" "Morning espresso"
+  Liabilities:CreditCard:ABCBank   -4.50 GBP
+  Expenses:Dining                   4.50 GBP
+
+
+;; ----------------------------------------------------------------------------
+;; 2. American Express - Partially Paid + Merchant Refund (Option B: custom directive)
+;; ----------------------------------------------------------------------------
+2026-08-05 * "Apple Store" "Accessories"
+  Liabilities:CreditCard:Amex  -500.00 USD
+  Expenses:Electronics          500.00 USD
+
+; Custom statement directive format
+2026-08-20 custom "statement" Liabilities:CreditCard:Amex 500.00 USD 2026-09-10
+  min_payment: 35.00 USD
+
+; User makes a partial repayment of $200
+2026-08-25 * "US Checking" "Partial Card Repayment"
+  Assets:Bank:USChecking   -200.00 USD
+  Liabilities:CreditCard:Amex 200.00 USD
+
+; Apple refunds $50 for a returned cable (automatically reduces debt)
+2026-08-28 * "Apple Store" "Returned lightning adapter" #refund
+  Expenses:Electronics     -50.00 USD
+  Liabilities:CreditCard:Amex 50.00 USD
+
+
+;; ----------------------------------------------------------------------------
+;; 3. Barclays - Overdue Statement (Missed / Late payment)
+;; ----------------------------------------------------------------------------
+2026-07-10 * "Zara" "Summer clothing"
+  Liabilities:CreditCard:Barclays -150.00 GBP
+  Expenses:Shopping                150.00 GBP
+
+; Statement cut in July with due date August 15 (now overdue)
+2026-07-25 balance Liabilities:CreditCard:Barclays -150.00 GBP
+  due: 2026-08-15
+  min_payment: 10.00 GBP
+
+
+;; ----------------------------------------------------------------------------
+;; 4. Chase Sapphire - Approaching Deadline (Due Soon)
+;; ----------------------------------------------------------------------------
+2026-08-12 * "Delta Air Lines" "Flight booking"
+  Liabilities:CreditCard:Chase -420.00 USD
+  Expenses:Travel               420.00 USD
+
+2026-08-24 balance Liabilities:CreditCard:Chase -420.00 USD
+  due: 2026-08-31
+  min_payment: 40.00 USD
+
+
+;; ----------------------------------------------------------------------------
+;; 5. HSBC - Active Balance with No Statement Recorded (Unbilled)
+;; ----------------------------------------------------------------------------
+2026-08-22 * "Selfridges" "Gift purchase"
+  Liabilities:CreditCard:HSBC -120.00 GBP
+  Expenses:Shopping            120.00 GBP
