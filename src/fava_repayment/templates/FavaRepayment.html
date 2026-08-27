@@ -2,9 +2,11 @@
 
 <style>
   .repayment-container {
-    padding: 1.5rem;
-    font-family: inherit;
-    color: var(--color-text, #2c3e50);
+    padding: 1.5rem 2rem;
+    font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+    color: var(--text-color, #2c3e50);
+    max-width: 1400px;
+    margin: 0 auto;
   }
 
   .repayment-header {
@@ -12,29 +14,37 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-border, #e2e8f0);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border-lighter, #e2e8f0);
   }
 
   .repayment-title {
     font-size: 1.75rem;
     font-weight: 700;
     margin: 0;
+    color: var(--heading-color, inherit);
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
   }
 
+  .repayment-subtitle {
+    margin: 0.35rem 0 0 0;
+    color: var(--text-color-lighter, #64748b);
+    font-size: 0.95rem;
+  }
+
+  /* KPI Grid */
   .repayment-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 1.25rem;
     margin-bottom: 2.5rem;
   }
 
   .repayment-kpi-card {
-    background: var(--color-background-soft, rgba(255, 255, 255, 0.05));
-    border: 1px solid var(--color-border, #e2e8f0);
+    background: var(--background-darker, #f8fafc);
+    border: 1px solid var(--border, #e2e8f0);
     border-radius: 12px;
     padding: 1.25rem 1.5rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
@@ -47,10 +57,10 @@
   }
 
   .repayment-kpi-label {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.75;
+    letter-spacing: 0.06em;
+    color: var(--text-color-lightest, #64748b);
     margin-bottom: 0.5rem;
     font-weight: 600;
   }
@@ -59,36 +69,41 @@
     font-size: 1.85rem;
     font-weight: 800;
     line-height: 1.2;
+    color: var(--text-color, inherit);
   }
 
   .repayment-kpi-subtext {
-    font-size: 0.8rem;
-    opacity: 0.7;
+    font-size: 0.82rem;
+    color: var(--text-color-lighter, #64748b);
     margin-top: 0.4rem;
   }
 
-  .kpi-due { color: #f59e0b; }
-  .kpi-overdue { color: #ef4444; }
-  .kpi-settled { color: #10b981; }
+  .kpi-due { color: #d97706; }
+  .kpi-overdue { color: #dc2626; }
+  .kpi-settled { color: #059669; }
   .kpi-unbilled { color: #6366f1; }
 
+  /* Sections & Cards */
   .repayment-section-title {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    margin: 2rem 0 1rem 0;
+    margin: 2.25rem 0 1rem 0;
+    color: var(--heading-color, inherit);
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
   .repayment-card {
-    background: var(--color-background-soft, rgba(255, 255, 255, 0.03));
-    border: 1px solid var(--color-border, #e2e8f0);
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
     border-radius: 12px;
     overflow: hidden;
     margin-bottom: 2rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
   }
 
+  /* Table */
   .repayment-table {
     width: 100%;
     border-collapse: collapse;
@@ -97,37 +112,44 @@
   }
 
   .repayment-table th {
-    background: var(--color-header-background, rgba(0, 0, 0, 0.04));
+    background: var(--table-header-background, var(--background-darkest, #f1f5f9));
+    color: var(--text-color-lighter, #475569);
     padding: 0.9rem 1.2rem;
     font-weight: 600;
-    opacity: 0.85;
-    border-bottom: 2px solid var(--color-border, #e2e8f0);
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    border-bottom: 2px solid var(--border, #e2e8f0);
   }
 
   .repayment-table td {
-    padding: 1rem 1.2rem;
-    border-bottom: 1px solid var(--color-border, #edf2f7);
+    padding: 1.1rem 1.2rem;
+    border-bottom: 1px solid var(--border-lighter, #f1f5f9);
     vertical-align: middle;
+    color: var(--text-color, inherit);
   }
 
   .repayment-table tr:last-child td {
     border-bottom: none;
   }
 
-  .repayment-table tr:hover td {
-    background: var(--color-row-hover, rgba(0, 0, 0, 0.02));
+  .repayment-table tbody tr:hover td {
+    background: var(--background-darker, rgba(0, 0, 0, 0.02));
   }
 
   .account-link {
     font-weight: 600;
     text-decoration: none;
-    color: var(--color-link, #2563eb);
+    color: var(--link-color, #0284c7);
   }
 
   .account-link:hover {
     text-decoration: underline;
   }
 
+  .amt-debt { color: #dc2626; }
+  .amt-settled { color: #059669; }
+
+  /* Badges - Base */
   .badge {
     display: inline-flex;
     align-items: center;
@@ -140,34 +162,23 @@
     white-space: nowrap;
   }
 
-  .badge-settled { background: #d1fae5; color: #065f46; }
-  .badge-overpaid { background: #e0e7ff; color: #3730a3; }
-  .badge-partial { background: #fef3c7; color: #92400e; }
-  .badge-pending { background: #f3f4f6; color: #4b5563; }
-  .badge-overdue { background: #fee2e2; color: #991b1b; }
-  .badge-unbilled { background: #ede9fe; color: #5b21b6; }
+  /* Badges - Light Theme */
+  .badge-settled { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .badge-overpaid { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .badge-partial { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .badge-pending { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+  .badge-overdue { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  .badge-unbilled { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
 
-  /* Dark mode badge adjustments */
-  @media (prefers-color-scheme: dark) {
-    .badge-settled { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-    .badge-overpaid { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
-    .badge-partial { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-    .badge-pending { background: rgba(156, 163, 175, 0.2); color: #d1d5db; }
-    .badge-overdue { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-    .badge-unbilled { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
-  }
-
-  .amt-debt { color: #ef4444; }
-  .amt-settled { color: #10b981; }
-
+  /* Progress Bar */
   .progress-container {
     width: 100%;
-    min-width: 120px;
-    background: var(--color-border, #e2e8f0);
+    min-width: 130px;
+    background: var(--border-lighter, #e2e8f0);
     border-radius: 9999px;
     height: 8px;
     overflow: hidden;
-    margin-top: 0.35rem;
+    margin-top: 0.4rem;
   }
 
   .progress-bar {
@@ -178,51 +189,56 @@
 
   .progress-bar-complete { background: #10b981; }
   .progress-bar-partial { background: #f59e0b; }
-  .progress-bar-empty { background: transparent; }
 
+  /* Buttons */
   .tx-toggle-btn {
-    background: none;
-    border: 1px solid var(--color-border, #cbd5e1);
+    background: var(--background-button, #f1f5f9);
+    border: 1px solid var(--border-darker, #cbd5e1);
     border-radius: 6px;
-    padding: 0.25rem 0.6rem;
-    font-size: 0.8rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.82rem;
     cursor: pointer;
-    color: inherit;
-    opacity: 0.8;
+    color: var(--text-color, inherit);
+    transition: all 0.2s ease;
   }
 
   .tx-toggle-btn:hover {
-    opacity: 1;
-    border-color: var(--color-link, #2563eb);
+    background: var(--link-color, #0284c7);
+    border-color: var(--link-color, #0284c7);
+    color: #ffffff;
   }
 
   .tx-details-row {
-    background: var(--color-background-nested, rgba(0, 0, 0, 0.02));
+    background: var(--background-darkest, #f8fafc);
   }
 
   .tx-subtable {
     width: 100%;
     font-size: 0.85rem;
     margin: 0.5rem 0;
+    border-collapse: collapse;
   }
 
   .tx-subtable th {
-    padding: 0.4rem 0.8rem;
+    padding: 0.5rem 0.8rem;
     font-weight: 600;
-    border-bottom: 1px solid var(--color-border, #e2e8f0);
+    color: var(--text-color-lighter, inherit);
+    background: transparent;
+    border-bottom: 1px solid var(--border, #e2e8f0);
   }
 
   .tx-subtable td {
-    padding: 0.4rem 0.8rem;
-    border-bottom: 1px solid var(--color-border, #f1f5f9);
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--border-lighter, #e2e8f0);
   }
 
   .snippet-box {
-    background: var(--color-code-background, #1e293b);
-    color: #f8fafc;
+    background: var(--code-background, var(--background-darkest, #1e293b));
+    color: var(--text-color, #f8fafc);
+    border: 1px solid var(--border, #334155);
     border-radius: 8px;
     padding: 0.85rem 1rem;
-    font-family: monospace;
+    font-family: var(--font-family-monospaced, monospace);
     font-size: 0.85rem;
     position: relative;
     white-space: pre-wrap;
@@ -232,24 +248,67 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    background: rgba(255, 255, 255, 0.15);
-    border: none;
-    color: #fff;
+    background: var(--background-button, rgba(255, 255, 255, 0.15));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
+    color: var(--text-color, #fff);
     border-radius: 4px;
-    padding: 0.2rem 0.5rem;
+    padding: 0.25rem 0.55rem;
     font-size: 0.75rem;
     cursor: pointer;
+    transition: all 0.2s ease;
   }
 
   .copy-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--link-color, #0284c7);
+    color: #fff;
+    border-color: var(--link-color, #0284c7);
   }
 
   .empty-state {
-    padding: 2.5rem;
+    padding: 3rem 2rem;
     text-align: center;
-    opacity: 0.7;
+    color: var(--text-color-lighter, #64748b);
     font-style: italic;
+  }
+
+  /* ==========================================================================
+     DARK THEME SUPPORT (Both Fava data-color-scheme="dark" & system dark mode)
+     ========================================================================== */
+  :root[data-color-scheme="dark"] .badge-settled,
+  [data-color-scheme="dark"] .badge-settled { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+  :root[data-color-scheme="dark"] .badge-overpaid,
+  [data-color-scheme="dark"] .badge-overpaid { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35); }
+  :root[data-color-scheme="dark"] .badge-partial,
+  [data-color-scheme="dark"] .badge-partial { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+  :root[data-color-scheme="dark"] .badge-pending,
+  [data-color-scheme="dark"] .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+  :root[data-color-scheme="dark"] .badge-overdue,
+  [data-color-scheme="dark"] .badge-overdue { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+  :root[data-color-scheme="dark"] .badge-unbilled,
+  [data-color-scheme="dark"] .badge-unbilled { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); }
+
+  :root[data-color-scheme="dark"] .kpi-due, [data-color-scheme="dark"] .kpi-due { color: #fbbf24; }
+  :root[data-color-scheme="dark"] .kpi-overdue, [data-color-scheme="dark"] .kpi-overdue { color: #f87171; }
+  :root[data-color-scheme="dark"] .kpi-settled, [data-color-scheme="dark"] .kpi-settled { color: #34d399; }
+  :root[data-color-scheme="dark"] .kpi-unbilled, [data-color-scheme="dark"] .kpi-unbilled { color: #a5b4fc; }
+  :root[data-color-scheme="dark"] .amt-debt, [data-color-scheme="dark"] .amt-debt { color: #f87171; }
+  :root[data-color-scheme="dark"] .amt-settled, [data-color-scheme="dark"] .amt-settled { color: #34d399; }
+
+  /* Media query fallback when data-color-scheme is not explicitly set */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) .badge-settled { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    :root:not([data-color-scheme="light"]) .badge-overpaid { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35); }
+    :root:not([data-color-scheme="light"]) .badge-partial { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+    :root:not([data-color-scheme="light"]) .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+    :root:not([data-color-scheme="light"]) .badge-overdue { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+    :root:not([data-color-scheme="light"]) .badge-unbilled { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); }
+
+    :root:not([data-color-scheme="light"]) .kpi-due { color: #fbbf24; }
+    :root:not([data-color-scheme="light"]) .kpi-overdue { color: #f87171; }
+    :root:not([data-color-scheme="light"]) .kpi-settled { color: #34d399; }
+    :root:not([data-color-scheme="light"]) .kpi-unbilled { color: #a5b4fc; }
+    :root:not([data-color-scheme="light"]) .amt-debt { color: #f87171; }
+    :root:not([data-color-scheme="light"]) .amt-settled { color: #34d399; }
   }
 </style>
 
@@ -257,7 +316,7 @@
   <div class="repayment-header">
     <div>
       <h1 class="repayment-title">💳 Credit Card Repayment Dashboard</h1>
-      <p style="margin: 0.3rem 0 0 0; opacity: 0.75; font-size: 0.95rem;">
+      <p class="repayment-subtitle">
         Track credit card statement settlements, payment deadlines, and outstanding balances.
       </p>
     </div>
@@ -328,7 +387,7 @@
                   <a class="account-link" href="{{ url_for('account', name=acct.account) }}">
                     {{ acct.account }}
                   </a>
-                  <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 2px;">
+                  <div style="font-size: 0.8rem; color: var(--text-color-lighter); margin-top: 3px;">
                     Ledger Balance: <strong>{{ extension.format_currency(acct.current_ledger_balance, acct.currency) }}</strong>
                   </div>
                 </td>
@@ -337,7 +396,7 @@
                 <td>
                   <div>
                     {{ extension.format_currency(rep.total_paid, rep.statement.currency) }}
-                    <span style="font-size: 0.8rem; opacity: 0.75;">({{ rep.percent_paid|round(1) }}%)</span>
+                    <span style="font-size: 0.8rem; color: var(--text-color-lighter);">({{ rep.percent_paid|round(1) }}%)</span>
                   </div>
                   <div class="progress-container">
                     <div class="progress-bar {% if rep.is_settled %}progress-bar-complete{% else %}progress-bar-partial{% endif %}" 
@@ -351,7 +410,7 @@
                 </td>
                 <td>
                   <div>{{ rep.statement.due_date.strftime('%Y-%m-%d') }}</div>
-                  <div style="font-size: 0.8rem; opacity: 0.75;">
+                  <div style="font-size: 0.8rem; color: var(--text-color-lighter);">
                     {% if rep.days_remaining > 0 %}
                       {{ rep.days_remaining }} day(s) left
                     {% elif rep.days_remaining == 0 %}
@@ -380,7 +439,7 @@
                       {{ rep.repayments|length }} payment(s) ▾
                     </button>
                   {% else %}
-                    <span style="opacity: 0.5; font-size: 0.8rem;">No payments yet</span>
+                    <span style="color: var(--text-color-lightest); font-size: 0.8rem;">No payments yet</span>
                   {% endif %}
                 </td>
               </tr>
@@ -389,8 +448,8 @@
               {% if rep.repayments %}
                 <tr id="tx-details-{{ loop.index }}" class="tx-details-row" style="display: none;">
                   <td colspan="8">
-                    <div style="padding: 0.5rem 1rem;">
-                      <h4 style="margin: 0.25rem 0 0.5rem 0; font-size: 0.9rem; opacity: 0.85;">
+                    <div style="padding: 0.75rem 1.25rem;">
+                      <h4 style="margin: 0.25rem 0 0.6rem 0; font-size: 0.9rem; color: var(--text-color-lighter);">
                         Matched Repayment Transactions for this Statement Period:
                       </h4>
                       <table class="tx-subtable">
@@ -510,9 +569,13 @@
         const original = button.innerText;
         button.innerText = 'Copied!';
         button.style.background = '#10b981';
+        button.style.borderColor = '#10b981';
+        button.style.color = '#ffffff';
         setTimeout(() => {
           button.innerText = original;
           button.style.background = '';
+          button.style.borderColor = '';
+          button.style.color = '';
         }, 2000);
       });
     }
