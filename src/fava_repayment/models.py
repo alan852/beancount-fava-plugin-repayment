@@ -49,9 +49,9 @@ class Statement:
 
     account: str
     statement_date: date
-    due_date: date
-    balance: Decimal  # Positive magnitude of debt to settle
-    currency: str
+    due_date: Optional[date] = None
+    balance: Decimal = Decimal("0.00")  # Positive magnitude of debt to settle
+    currency: str = "USD"
     min_payment: Optional[Decimal] = None
     stmt_id: Optional[str] = None
     meta: dict[str, Any] = field(default_factory=dict)
@@ -133,3 +133,4 @@ class DashboardSummary:
     settled_count: int = 0
     active_statement_count: int = 0
     unbilled_accounts: list[AccountSummary] = field(default_factory=list)
+    hide_settled: bool = False

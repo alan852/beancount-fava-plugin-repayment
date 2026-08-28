@@ -41,6 +41,14 @@ def test_statement_model():
     assert stmt.balance == Decimal("300.00")
     assert stmt.min_payment == Decimal("25.00")
 
+    # Statement with zero balance and no due date
+    stmt_zero = Statement(
+        account="Liabilities:CreditCard:ZeroCard",
+        statement_date=date(2026, 8, 27),
+    )
+    assert stmt_zero.due_date is None
+    assert stmt_zero.balance == Decimal("0.00")
+
 
 def test_statement_report_is_settled():
     """Verify is_settled helper property."""

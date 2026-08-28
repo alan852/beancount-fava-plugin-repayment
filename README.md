@@ -74,6 +74,20 @@ When you receive your monthly credit card statement, assert the balance on the c
   min_payment: 25.00 GBP
 ```
 
+#### Approach 3: Zero or Credit Balance Statements *(No Payment Due)*
+
+For billing cycles where the statement balance is zero or in credit (no debt to settle), assert the balance and tag it with `statement: TRUE`. The dashboard automatically marks it as settled and suppresses due dates, remaining due, and action reminders:
+
+```beancount
+; Zero statement balance (no debt to settle)
+2026-08-26 balance Liabilities:CreditCard:ZeroCard 0.00 GBP
+  statement: TRUE
+
+; Credit balance statement from cashback rewards or return overpayment
+2026-08-25 balance Liabilities:CreditCard:Cashback 25.00 USD
+  statement: TRUE
+```
+
 ### 3. Record Repayments as Normal
 
 Record your card repayments as standard double-entry transactions. The extension will automatically detect them:
@@ -88,6 +102,10 @@ Record your card repayments as standard double-entry transactions. The extension
 
 Open Fava and navigate to the **Repayment** entry in the sidebar (or visit `http://localhost:5000/<your-ledger>/extension/FavaRepayment/`).
 
+- **Multi-Level Sorting:** Active statements are automatically sorted by **Due Date** (earliest deadline first), then **Statement Date**, then **Account**. Zero-balance statements sort cleanly at the end.
+- **Hide Settled Filter:** Use the interactive **Hide Settled Statements** toggle in the UI (or `'hide_settled': True` in config) to hide settled bills and focus on upcoming or overdue deadlines.
+- **Clean Zero-Balance Display:** For statements with balance $\ge 0$, `—` is shown for Due Date, Remaining Due, and Actions rather than misleading countdowns or "No payments yet".
+
 ---
 
 ## ⚙️ Configuration Options
@@ -98,6 +116,7 @@ You can customize the extension behavior by passing a Python dictionary string i
 2020-01-01 custom "fava-extension" "fava_repayment" "{
     'due_date_warning_days': 7,
     'include_refunds': True,
+    'hide_settled': False,
     'account_patterns': ['^Liabilities:.*Credit.*', '^Liabilities:.*Card.*']
 }"
 ```
@@ -106,6 +125,7 @@ You can customize the extension behavior by passing a Python dictionary string i
 | :--- | :--- | :--- | :--- |
 | `due_date_warning_days` | `int` | `7` | Number of days before the due date to highlight statement as due soon. |
 | `include_refunds` | `bool` | `True` | Whether merchant refunds / return credits reduce the statement due amount. |
+| `hide_settled` | `bool` | `False` | Initial default for hiding settled/zero-balance statements in the dashboard table (can also be toggled in the UI). |
 | `tag` | `str` | `None` | (Optional) Restrict repayment detection only to transactions containing this tag (e.g. `'repayment'`). If omitted, all positive postings to the card are automatically matched. |
 | `account_patterns` | `list[str]` | `['^Liabilities:.*Credit.*', '^Liabilities:.*Card.*', '^Liabilities:.*Loan.*']` | Regex patterns used to automatically discover credit card liability accounts. |
 

@@ -7,7 +7,7 @@ option "operating_currency" "GBP"
 option "operating_currency" "USD"
 
 ;; Load the Fava Repayment Extension
-2020-01-01 custom "fava-extension" "fava_repayment" "{'due_date_warning_days': 7, 'include_refunds': True}"
+2020-01-01 custom "fava-extension" "fava_repayment" "{'due_date_warning_days': 7, 'include_refunds': True, 'hide_settled': False}"
 
 ;; ----------------------------------------------------------------------------
 ;; Account Declarations
@@ -21,12 +21,14 @@ option "operating_currency" "USD"
 2020-01-01 open Liabilities:CreditCard:Chase       USD
 2020-01-01 open Liabilities:CreditCard:HSBC        GBP
 2020-01-01 open Liabilities:CreditCard:ZeroCard    GBP
+2020-01-01 open Liabilities:CreditCard:Cashback    USD
 
 2020-01-01 open Expenses:Groceries                 GBP
 2020-01-01 open Expenses:Dining                    GBP
 2020-01-01 open Expenses:Shopping                  GBP
 2020-01-01 open Expenses:Travel                    USD
 2020-01-01 open Expenses:Electronics               USD
+2020-01-01 open Income:Rewards                     USD
 
 ;; ----------------------------------------------------------------------------
 ;; 1. ABC Bank - Fully Settled via Bank Transfer (Option A: balance directive)
@@ -104,7 +106,27 @@ option "operating_currency" "USD"
 
 
 ;; ----------------------------------------------------------------------------
-;; 5. HSBC - Active Balance with No Statement Recorded (Unbilled)
+;; 5. ZeroCard - Zero Statement Balance (No payment due / no deadline)
+;; ----------------------------------------------------------------------------
+; Card was not used this cycle; assert zero statement balance
+2026-08-26 balance Liabilities:CreditCard:ZeroCard 0.00 GBP
+  statement: TRUE
+
+
+;; ----------------------------------------------------------------------------
+;; 6. Cashback Card - Credit Balance (Refund / Reward Overpayment)
+;; ----------------------------------------------------------------------------
+; Statement cut with positive cashback credit (no repayment needed)
+2026-08-01 * "Credit Card Issuer" "Cashback reward"
+  Income:Rewards               -25.00 USD
+  Liabilities:CreditCard:Cashback 25.00 USD
+
+2026-08-25 balance Liabilities:CreditCard:Cashback 25.00 USD
+  statement: TRUE
+
+
+;; ----------------------------------------------------------------------------
+;; 7. HSBC - Active Balance with No Statement Recorded (Unbilled)
 ;; ----------------------------------------------------------------------------
 2026-08-22 * "Selfridges" "Gift purchase"
   Liabilities:CreditCard:HSBC -120.00 GBP

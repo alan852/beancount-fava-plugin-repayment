@@ -90,14 +90,46 @@
   .kpi-unbilled { color: #6366f1; }
 
   /* Sections & Cards */
+  .repayment-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2rem 0 0.85rem 0;
+  }
+
   .repayment-section-title {
     font-size: 1.2rem;
     font-weight: 700;
-    margin: 2rem 0 0.85rem 0;
+    margin: 0;
     color: var(--heading-color, inherit);
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--text-color-lighter, #64748b);
+    cursor: pointer;
+    user-select: none;
+    background: var(--background-darker, #f8fafc);
+    border: 1px solid var(--border, #e2e8f0);
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    transition: all 0.2s ease;
+  }
+
+  .filter-toggle:hover {
+    background: var(--background-darkest, #f1f5f9);
+    color: var(--text-color, #1e293b);
+  }
+
+  .filter-toggle input[type="checkbox"] {
+    cursor: pointer;
+    accent-color: var(--link-color, #0284c7);
   }
 
   .repayment-card {
@@ -382,8 +414,14 @@
   </div>
 
   <!-- Section 1: Active Statements -->
-  <div class="repayment-section-title">
-    <span>📋 Active Credit Card Statements</span>
+  <div class="repayment-section-header">
+    <div class="repayment-section-title">
+      <span>📋 Active Credit Card Statements</span>
+    </div>
+    <label class="filter-toggle">
+      <input type="checkbox" id="toggle-hide-settled" onchange="toggleSettledRows(this)" {% if dashboard.hide_settled %}checked{% endif %}>
+      Hide Settled Statements
+    </label>
   </div>
 
   {% set active_accounts = dashboard.accounts|selectattr('has_statement')|list %}
@@ -406,7 +444,7 @@
           {% for acct in active_accounts %}
             {% set rep = acct.latest_statement %}
             {% if rep %}
-              <tr>
+              <tr class="stmt-row" data-settled="{{ 'true' if rep.is_settled else 'false' }}" {% if dashboard.hide_settled and rep.is_settled %}style="display: none;"{% endif %}>
                 <td>
                   <a class="account-link" href="{{ url_for('account', name=acct.account) }}">
                     {{ acct.account }}
@@ -418,31 +456,45 @@
                 <td>{{ rep.statement.statement_date.strftime('%Y-%m-%d') }}</td>
                 <td><strong>{{ extension.format_currency(rep.statement.balance, rep.statement.currency) }}</strong></td>
                 <td>
-                  <div>
-                    {{ extension.format_currency(rep.total_paid, rep.statement.currency) }}
-                    <span style="font-size: 0.8rem; color: var(--text-color-lighter);">({{ rep.percent_paid|round(1) }}%)</span>
-                  </div>
-                  <div class="progress-container">
-                    <div class="progress-bar {% if rep.is_settled %}progress-bar-complete{% else %}progress-bar-partial{% endif %}" 
-                         data-progress="{{ rep.percent_paid }}"></div>
-                  </div>
+                  {% if rep.statement.balance > 0 %}
+                    <div>
+                      {{ extension.format_currency(rep.total_paid, rep.statement.currency) }}
+                      <span style="font-size: 0.8rem; color: var(--text-color-lighter);">({{ rep.percent_paid|round(1) }}%)</span>
+                    </div>
+                    <div class="progress-container">
+                      <div class="progress-bar {% if rep.is_settled %}progress-bar-complete{% else %}progress-bar-partial{% endif %}" 
+                           data-progress="{{ rep.percent_paid }}"></div>
+                    </div>
+                  {% elif rep.total_paid > 0 %}
+                    <div>{{ extension.format_currency(rep.total_paid, rep.statement.currency) }}</div>
+                  {% else %}
+                    <span style="color: var(--text-color-lightest); font-size: 0.85rem;">—</span>
+                  {% endif %}
                 </td>
                 <td>
-                  <strong class="{% if rep.remaining_due > 0 %}amt-debt{% else %}amt-settled{% endif %}">
-                    {{ extension.format_currency(rep.remaining_due, rep.statement.currency) }}
-                  </strong>
+                  {% if rep.statement.balance > 0 %}
+                    <strong class="{% if rep.remaining_due > 0 %}amt-debt{% else %}amt-settled{% endif %}">
+                      {{ extension.format_currency(rep.remaining_due, rep.statement.currency) }}
+                    </strong>
+                  {% else %}
+                    <span style="color: var(--text-color-lightest); font-size: 0.85rem;">—</span>
+                  {% endif %}
                 </td>
                 <td>
-                  <div>{{ rep.statement.due_date.strftime('%Y-%m-%d') }}</div>
-                  <div style="font-size: 0.8rem; color: var(--text-color-lighter);">
-                    {% if rep.days_remaining > 0 %}
-                      {{ rep.days_remaining }} day(s) left
-                    {% elif rep.days_remaining == 0 %}
-                      Due today!
-                    {% else %}
-                      {{ rep.days_remaining|abs }} day(s) overdue
-                    {% endif %}
-                  </div>
+                  {% if rep.statement.balance > 0 and rep.statement.due_date %}
+                    <div>{{ rep.statement.due_date.strftime('%Y-%m-%d') }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-color-lighter);">
+                      {% if rep.days_remaining > 0 %}
+                        {{ rep.days_remaining }} day(s) left
+                      {% elif rep.days_remaining == 0 %}
+                        Due today!
+                      {% else %}
+                        {{ rep.days_remaining|abs }} day(s) overdue
+                      {% endif %}
+                    </div>
+                  {% else %}
+                    <span style="color: var(--text-color-lightest); font-size: 0.85rem;">—</span>
+                  {% endif %}
                 </td>
                 <td>
                   {% if rep.status.value == 'settled' %}
@@ -462,15 +514,17 @@
                     <button class="tx-toggle-btn" onclick="toggleDetails('tx-details-{{ loop.index }}')">
                       {{ rep.repayments|length }} payment(s) ▾
                     </button>
-                  {% else %}
+                  {% elif rep.statement.balance > 0 %}
                     <span style="color: var(--text-color-lightest); font-size: 0.8rem;">No payments yet</span>
+                  {% else %}
+                    <span style="color: var(--text-color-lightest); font-size: 0.85rem;">—</span>
                   {% endif %}
                 </td>
               </tr>
 
               <!-- Expandable Payments Breakdown -->
               {% if rep.repayments %}
-                <tr id="tx-details-{{ loop.index }}" class="tx-details-row" style="display: none;">
+                <tr id="tx-details-{{ loop.index }}" class="tx-details-row" data-settled="{{ 'true' if rep.is_settled else 'false' }}" style="display: none;">
                   <td colspan="8">
                     <div style="padding: 0.75rem 1.25rem;">
                       <h4 style="margin: 0.25rem 0 0.6rem 0; font-size: 0.9rem; color: var(--text-color-lighter);">
@@ -578,6 +632,19 @@
   document.querySelectorAll('[data-progress]').forEach(function(el) {
     el.style.width = el.getAttribute('data-progress') + '%';
   });
+
+  function toggleSettledRows(checkbox) {
+    const hideSettled = checkbox.checked;
+    document.querySelectorAll('.stmt-row[data-settled="true"]').forEach(function(row) {
+      row.style.display = hideSettled ? 'none' : 'table-row';
+      if (hideSettled) {
+        const nextRow = row.nextElementSibling;
+        if (nextRow && nextRow.classList.contains('tx-details-row')) {
+          nextRow.style.display = 'none';
+        }
+      }
+    });
+  }
 
   function toggleDetails(rowId) {
     const row = document.getElementById(rowId);

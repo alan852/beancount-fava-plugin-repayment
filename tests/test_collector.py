@@ -192,3 +192,111 @@ def test_build_dashboard_summary(sample_ledger):
     assert dashboard.overdue_count == 1
     assert len(dashboard.unbilled_accounts) == 1
     assert dashboard.settled_count == 1
+
+    # Verify sorting by Due Date, Statement Date, Account:
+    # 1. Barclays: due 2026-08-15
+    # 2. Amex: due 2026-09-10
+    # 3. ABCBank: due 2026-09-18
+    # 4. UnbilledCard: no statement (unbilled)
+    assert [a.account for a in dashboard.accounts] == [
+        "Liabilities:CreditCard:Barclays",
+        "Liabilities:CreditCard:Amex",
+        "Liabilities:CreditCard:ABCBank",
+        "Liabilities:CreditCard:UnbilledCard",
+    ]
+
+
+def test_sorting_and_zero_balance_statements():
+    """Verify sorting order (Due Date, Statement Date, Account) and zero/credit balance handling."""
+    import textwrap
+    from beancount.loader import load_string
+
+    ledger_text = textwrap.dedent("""
+    option "operating_currency" "USD"
+    2024-01-01 open Expenses:Test USD
+    2024-01-01 open Liabilities:CreditCard:CardA USD
+    2024-01-01 open Liabilities:CreditCard:CardB USD
+    2024-01-01 open Liabilities:CreditCard:CardC USD
+    2024-01-01 open Liabilities:CreditCard:CardZero USD
+    2024-01-01 open Liabilities:CreditCard:CardCredit USD
+
+    ; Spends
+    2026-08-01 * "Spend A"
+      Expenses:Test 200.00 USD
+      Liabilities:CreditCard:CardA -200.00 USD
+
+    2026-08-01 * "Spend B"
+      Expenses:Test 300.00 USD
+      Liabilities:CreditCard:CardB -300.00 USD
+
+    2026-08-01 * "Spend C"
+      Expenses:Test 100.00 USD
+      Liabilities:CreditCard:CardC -100.00 USD
+
+    2026-08-01 * "Credit on CardCredit"
+      Expenses:Test -50.00 USD
+      Liabilities:CreditCard:CardCredit 50.00 USD
+
+    ; CardA: Due 2026-09-20, Stmt 2026-08-25
+    2026-08-25 balance Liabilities:CreditCard:CardA -200.00 USD
+      due: 2026-09-20
+
+    ; CardB: Due 2026-09-20, Stmt 2026-08-20 (same due date as CardA, but earlier stmt date)
+    2026-08-20 balance Liabilities:CreditCard:CardB -300.00 USD
+      due: 2026-09-20
+
+    ; CardC: Due 2026-09-15, Stmt 2026-08-22 (earlier due date than CardA & CardB)
+    2026-08-22 balance Liabilities:CreditCard:CardC -100.00 USD
+      due: 2026-09-15
+
+    ; CardZero: Stmt 2026-08-10, 0.00 balance assertion -> no due date
+    2026-08-10 balance Liabilities:CreditCard:CardZero 0.00 USD
+      due: 2026-09-01
+
+    ; CardCredit: Stmt 2026-08-15, +50.00 credit balance -> no due date
+    2026-08-15 balance Liabilities:CreditCard:CardCredit 50.00 USD
+      due: 2026-09-05
+    """)
+    entries, errors, _ = load_string(ledger_text)
+    assert not errors, f"Ledger errors: {errors}"
+
+    accounts = {
+        "Liabilities:CreditCard:CardA",
+        "Liabilities:CreditCard:CardB",
+        "Liabilities:CreditCard:CardC",
+        "Liabilities:CreditCard:CardZero",
+        "Liabilities:CreditCard:CardCredit",
+    }
+    stmts = extract_statements_from_entries(entries, accounts)
+
+    # CardZero and CardCredit should have balance 0 and due_date None
+    assert stmts["Liabilities:CreditCard:CardZero"][0].balance == Decimal("0.00")
+    assert stmts["Liabilities:CreditCard:CardZero"][0].due_date is None
+
+    assert stmts["Liabilities:CreditCard:CardCredit"][0].balance == Decimal("0.00")
+    assert stmts["Liabilities:CreditCard:CardCredit"][0].due_date is None
+
+    dashboard = build_dashboard_summary(entries, today=date(2026, 8, 28))
+    # Expected order:
+    # 1. CardC: due 2026-09-15
+    # 2. CardB: due 2026-09-20, stmt 2026-08-20
+    # 3. CardA: due 2026-09-20, stmt 2026-08-25
+    # 4. CardZero: no due date, stmt 2026-08-10
+    # 5. CardCredit: no due date, stmt 2026-08-15
+    assert [a.account for a in dashboard.accounts] == [
+        "Liabilities:CreditCard:CardC",
+        "Liabilities:CreditCard:CardB",
+        "Liabilities:CreditCard:CardA",
+        "Liabilities:CreditCard:CardZero",
+        "Liabilities:CreditCard:CardCredit",
+    ]
+
+
+def test_hide_settled_config(sample_ledger):
+    """Verify hide_settled configuration flag in DashboardSummary."""
+    entries, _ = sample_ledger
+    dashboard_default = build_dashboard_summary(entries)
+    assert dashboard_default.hide_settled is False
+
+    dashboard_hidden = build_dashboard_summary(entries, config={"hide_settled": True})
+    assert dashboard_hidden.hide_settled is True

@@ -135,16 +135,25 @@ def extract_statements_from_entries(
             )
 
             if due_val is not None or is_stmt_flag:
-                due_date = parse_date(due_val) if due_val else entry.date
-                if not due_date:
-                    due_date = entry.date
-
-                # Statement balance: if specified in meta, use it; otherwise use absolute value of balance
+                # Statement balance: if specified in meta, use it; otherwise use debt amount
                 custom_bal = meta.get("statement_balance") or meta.get("statement-balance")
                 if custom_bal is not None:
                     bal_val = parse_decimal(custom_bal) or Decimal("0.00")
+                    if bal_val < Decimal("0.00"):
+                        bal_val = abs(bal_val)
                 else:
-                    bal_val = abs(entry.amount.number)
+                    if entry.amount.number < Decimal("0.00"):
+                        bal_val = -entry.amount.number
+                    else:
+                        # Statement balance >= 0 in Beancount liability account means zero debt / credit
+                        bal_val = Decimal("0.00")
+
+                if bal_val > Decimal("0.00"):
+                    due_date = parse_date(due_val) if due_val else entry.date
+                    if not due_date:
+                        due_date = entry.date
+                else:
+                    due_date = None
 
                 min_pay_val = parse_decimal(
                     meta.get("min_payment") or meta.get("min-payment") or meta.get("min_pay")
@@ -185,34 +194,37 @@ def extract_statements_from_entries(
             if len(values) > 1:
                 val1 = values[1].value if hasattr(values[1], "value") else values[1]
                 if isinstance(val1, Amount):
-                    balance_amt = abs(val1.number)
+                    balance_amt = val1.number if val1.number > 0 else Decimal("0.00")
                     currency = val1.currency
                 else:
                     parsed_num = parse_decimal(val1)
                     if parsed_num is not None:
-                        balance_amt = abs(parsed_num)
+                        balance_amt = parsed_num if parsed_num > 0 else Decimal("0.00")
 
-            # Check if 3rd arg is currency or date
-            if len(values) > 2:
-                val2 = values[2].value if hasattr(values[2], "value") else values[2]
-                if isinstance(val2, str) and not re.match(r"^\d{4}-\d{2}-\d{2}$", val2):
-                    currency = val2.strip().strip('"')
-                else:
-                    due_candidate = parse_date(val2)
+            if balance_amt > Decimal("0.00"):
+                # Check if 3rd arg is currency or date
+                if len(values) > 2:
+                    val2 = values[2].value if hasattr(values[2], "value") else values[2]
+                    if isinstance(val2, str) and not re.match(r"^\d{4}-\d{2}-\d{2}$", val2):
+                        currency = val2.strip().strip('"')
+                    else:
+                        due_candidate = parse_date(val2)
+                        if due_candidate:
+                            due_date = due_candidate
+
+                # Check if 4th arg is due date
+                if len(values) > 3:
+                    val3 = values[3].value if hasattr(values[3], "value") else values[3]
+                    due_candidate = parse_date(val3)
                     if due_candidate:
                         due_date = due_candidate
 
-            # Check if 4th arg is due date
-            if len(values) > 3:
-                val3 = values[3].value if hasattr(values[3], "value") else values[3]
-                due_candidate = parse_date(val3)
-                if due_candidate:
-                    due_date = due_candidate
-
-            # Fallback to metadata for due date or min payment
-            if not due_date:
-                due_val = meta.get("due") or meta.get("due_date") or meta.get("due-date")
-                due_date = parse_date(due_val) if due_val else entry.date
+                # Fallback to metadata for due date
+                if not due_date:
+                    due_val = meta.get("due") or meta.get("due_date") or meta.get("due-date")
+                    due_date = parse_date(due_val) if due_val else entry.date
+            else:
+                due_date = None
 
             min_pay_val = parse_decimal(
                 meta.get("min_payment") or meta.get("min-payment") or meta.get("min_pay")
@@ -221,7 +233,7 @@ def extract_statements_from_entries(
             stmt = Statement(
                 account=account,
                 statement_date=entry.date,
-                due_date=due_date or entry.date,
+                due_date=due_date,
                 balance=balance_amt,
                 currency=currency,
                 min_payment=min_pay_val,
@@ -377,7 +389,7 @@ def evaluate_statement_report(
                 total_bank_paid += rep.amount
 
     remaining_due = max(Decimal("0.00"), statement.balance - total_paid)
-    days_remaining = (statement.due_date - today).days
+    days_remaining = (statement.due_date - today).days if statement.due_date else 0
 
     if statement.balance > 0:
         percent_paid = min(100.0, float((total_paid / statement.balance) * 100))
@@ -390,7 +402,7 @@ def evaluate_statement_report(
             status = RepaymentStatus.OVERPAID
         else:
             status = RepaymentStatus.SETTLED
-    elif days_remaining < 0:
+    elif statement.due_date and days_remaining < 0:
         status = RepaymentStatus.OVERDUE
     elif total_paid > Decimal("0.00"):
         status = RepaymentStatus.PARTIAL
@@ -437,6 +449,7 @@ def build_dashboard_summary(
     today = today or date.today()
     warning_days = int(config.get("due_date_warning_days", 7))
     account_patterns = config.get("account_patterns") or DEFAULT_ACCOUNT_PATTERNS
+    hide_settled = bool(config.get("hide_settled", False))
 
     tracked_accounts = find_credit_card_accounts(entries, account_patterns)
     account_names = set(tracked_accounts.keys())
@@ -486,7 +499,7 @@ def build_dashboard_summary(
                 if latest_report.status == RepaymentStatus.OVERDUE:
                     overdue_count += 1
                 elif latest_report.status in (RepaymentStatus.PENDING, RepaymentStatus.PARTIAL):
-                    if 0 <= latest_report.days_remaining <= warning_days:
+                    if latest_report.statement.due_date and 0 <= latest_report.days_remaining <= warning_days:
                         due_soon_count += 1
                 elif latest_report.is_settled:
                     settled_count += 1
@@ -525,6 +538,16 @@ def build_dashboard_summary(
             account_summaries.append(summary)
             unbilled_accounts.append(summary)
 
+    def _account_sort_key(acct: AccountSummary) -> tuple[int, date, date, str]:
+        if acct.latest_statement and acct.latest_statement.statement:
+            stmt = acct.latest_statement.statement
+            due = stmt.due_date if (stmt.balance > Decimal("0.00") and stmt.due_date) else date.max
+            stmt_date = stmt.statement_date
+            return (0, due, stmt_date, acct.account)
+        return (1, date.max, date.max, acct.account)
+
+    account_summaries.sort(key=_account_sort_key)
+
     return DashboardSummary(
         accounts=account_summaries,
         total_due_by_currency=dict(total_due_by_currency),
@@ -534,4 +557,5 @@ def build_dashboard_summary(
         settled_count=settled_count,
         active_statement_count=active_statement_count,
         unbilled_accounts=unbilled_accounts,
+        hide_settled=hide_settled,
     )
