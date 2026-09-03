@@ -1,8 +1,12 @@
 {% set dashboard = extension.get_dashboard() %}
 
 <style>
+  article {
+    padding-top: 0 !important;
+  }
+
   .repayment-container {
-    padding: 1.5rem 2rem;
+    padding: 0 0.5rem 1.5rem 0.5rem;
     font-family: var(--font-family, system-ui, -apple-system, sans-serif);
     color: var(--text-color, #2c3e50);
     max-width: 1400px;
@@ -13,6 +17,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding-top: 1.5rem;
     margin-bottom: 1.25rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--border-lighter, #e2e8f0);
@@ -34,12 +39,24 @@
     font-size: 0.9rem;
   }
 
-  /* KPI Summary Bar */
+  /* Sticky KPI Summary Bar */
   .repayment-kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 1rem;
     margin-bottom: 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding: 0.75rem 0 0.85rem 0;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-lighter, #e2e8f0);
+  }
+
+  :root[data-color-scheme="dark"] .repayment-kpi-grid,
+  [data-color-scheme="dark"] .repayment-kpi-grid {
+    background: #262626;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
   }
 
   .repayment-kpi-card {
@@ -359,6 +376,7 @@
     :root:not([data-color-scheme="light"]) .kpi-unbilled { color: #a5b4fc; }
     :root:not([data-color-scheme="light"]) .amt-debt { color: #f87171; }
     :root:not([data-color-scheme="light"]) .amt-settled { color: #34d399; }
+    :root:not([data-color-scheme="light"]) .repayment-kpi-grid { background: #262626; border-bottom-color: rgba(255, 255, 255, 0.1); }
   }
 </style>
 
@@ -477,15 +495,17 @@
                 <td>
                   {% if rep.statement.balance > 0 and rep.statement.due_date %}
                     <div>{{ rep.statement.due_date.strftime('%Y-%m-%d') }}</div>
-                    <div style="font-size: 0.8rem; color: var(--text-color-lighter);">
-                      {% if rep.days_remaining > 0 %}
-                        {{ rep.days_remaining }} day(s) left
-                      {% elif rep.days_remaining == 0 %}
-                        Due today!
-                      {% else %}
-                        {{ rep.days_remaining|abs }} day(s) overdue
-                      {% endif %}
-                    </div>
+                    {% if not rep.is_settled %}
+                      <div style="font-size: 0.8rem; color: var(--text-color-lighter);">
+                        {% if rep.days_remaining > 0 %}
+                          {{ rep.days_remaining }} day(s) left
+                        {% elif rep.days_remaining == 0 %}
+                          Due today!
+                        {% else %}
+                          {{ rep.days_remaining|abs }} day(s) overdue
+                        {% endif %}
+                      </div>
+                    {% endif %}
                   {% else %}
                     <span style="color: var(--text-color-lightest); font-size: 0.85rem;">—</span>
                   {% endif %}
