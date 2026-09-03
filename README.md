@@ -142,6 +142,71 @@ You can customize the extension behavior by passing a Python dictionary string i
 
 ---
 
+## 🔔 Due Date Notifications (Apprise-API & Telegram)
+
+`fava-repayment` includes a standalone CLI notification tool that evaluates statement settlement deadlines and sends alerts via [Apprise-API](https://github.com/caronc/apprise-api) to **Telegram** (as well as Discord, Slack, Pushover, or 80+ other services supported by Apprise).
+
+### Quick Dry-Run Test
+
+Test against your ledger without sending real notifications:
+
+```bash
+fava-repayment notify /path/to/main.beancount --dry-run
+```
+
+### 1. Stateless Mode (Direct Apprise URLs)
+
+Send notifications by passing your target Telegram bot URL directly:
+
+```bash
+fava-repayment notify /path/to/main.beancount \
+  --apprise-url "http://localhost:8000/notify" \
+  --urls "tgram://123456789:ABCDefGhIjKlMnOpQrStUvWxYz/987654321"
+```
+
+> **Tip:** You can set environment variables so sensitive tokens aren't written to shell history or scripts:
+> ```bash
+> export APPRISE_API_URL="http://localhost:8000/notify"
+> export APPRISE_URLS="tgram://<bot_token>/<chat_id>"
+> fava-repayment notify /path/to/main.beancount
+> ```
+
+### 2. Stateful Mode (Pre-configured Key in Apprise-API)
+
+If you have already configured a notification profile under a key (e.g. `telegram` or `finance`) in your Apprise-API instance:
+
+```bash
+fava-repayment notify /path/to/main.beancount \
+  --apprise-url "http://localhost:8000" \
+  --key "telegram"
+```
+
+### CLI Notification Options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--apprise-url` | `$APPRISE_API_URL` | Base URL of your Apprise-API service (e.g. `http://localhost:8000` or `http://localhost:8000/notify`). |
+| `--urls` | `$APPRISE_URLS` | Comma-separated Apprise URLs (e.g. `tgram://<token>/<chat_id>`). |
+| `--key` | `$APPRISE_KEY` | Saved config key in Apprise-API for stateful mode. |
+| `--tags` | `$APPRISE_TAGS` | Tag filter for stateful notifications. |
+| `--days` | `7,3,1,0` | Comma-separated days before due date to alert. `0` = alert on due date. |
+| `--include-overdue` / `--no-overdue` | `True` | Whether to alert on unsettled overdue statements. |
+| `--state-file` | `~/.cache/fava_repayment/notifications.json` | Path to state file to prevent duplicate alerts on the same day. |
+| `--no-state` | `False` | Disable state caching. |
+| `--dry-run` | `False` | Print formatted notification to stdout without making HTTP requests. |
+| `--today YYYY-MM-DD` | Today | Override date for testing or simulation. |
+
+### Automating with Cron or Systemd Timer
+
+To receive a daily morning reminder at 09:00:
+
+```cron
+# Crontab entry: Run daily at 09:00
+0 9 * * * APPRISE_API_URL="http://localhost:8000/notify" APPRISE_URLS="tgram://<token>/<chat_id>" /path/to/venv/bin/fava-repayment notify /path/to/main.beancount
+```
+
+---
+
 ## 🧪 Running Tests
 
 Run the test suite using pytest:

@@ -29,6 +29,10 @@ dependencies = [
     "fava>=1.25",
 ]
 
+[project.scripts]
+fava-repayment = "fava_repayment.cli:main"
+
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
